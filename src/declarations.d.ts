@@ -56,3 +56,6 @@ declare module "csso" {
 
     function minify(source: string, options?: {restructure?: boolean}): ICssoResult;
 }
+
+// TypeScript 7 默认开启 noUncheckedSideEffectImports，样式入口的副作用导入需要显式声明。
+declare module "*.scss";

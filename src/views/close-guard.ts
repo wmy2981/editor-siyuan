@@ -208,7 +208,10 @@ export function registerCloseGuard(deps: ICloseDeps): void {
             return;
         }
         const tab = getActiveTab();
-        const view = viewForTabId(deps.plugin, tab?.id);
+        if (!tab) {
+            return;
+        }
+        const view = viewForTabId(deps.plugin, tab.id);
         if (!view || !view.isDirty() || !deps.settings().confirmOnClose) {
             return;
         }

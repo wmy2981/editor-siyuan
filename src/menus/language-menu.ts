@@ -111,6 +111,6 @@ export function openLanguageMenu(anchor: HTMLElement, current: string, t: T, onP
     // focus 包装调 JSAndroid.showKeyboard()，键盘一弹触发的 adjustResize 会改 WebView 高度、
     // 整页重排。手机上没有物理键盘，少这一次自动聚焦不耽误事，点一下搜索框再输入即可。
     if (!isMobileFrontend()) {
-        element.querySelector<HTMLInputElement>("input")?.focus();
+        element?.querySelector<HTMLInputElement>("input")?.focus();
     }
 }

@@ -35,7 +35,7 @@
     "uglify-js": "^3.19.3"
   },
   "overrides": {
-    "minimatch": "^11.0.5"
+    "minimatch": "^11.0.10"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^4.1.12",

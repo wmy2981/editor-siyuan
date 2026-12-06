@@ -89,12 +89,12 @@ These are consequences of the plugin API, not oversights.
 ## Development
 
 ```
-npm install
-npm run dev        # watch build
-npm run typecheck  # tsc --noEmit
-npm run build      # vite build, then package.zip at the repo root
-npm run icon       # re-render assets/icon.png and assets/preview.png
-npm run preview    # re-shoot assets/preview.png from assets/preview.html alone
+pnpm install
+pnpm run dev        # watch build
+pnpm run typecheck  # tsc --noEmit
+pnpm run build      # vite build, then package.zip at the repo root
+pnpm run icon       # re-render assets/icon.png and assets/preview.png
+pnpm run preview    # re-shoot assets/preview.png from assets/preview.html alone
 ```
 
 ## License

@@ -89,12 +89,12 @@ TypeScript、JSX、SCSS、LESS、HTML、YAML、Markdown 没有可靠的浏览器
 ## 开发
 
 ```
-npm install
-npm run dev        # 监听构建
-npm run typecheck  # tsc --noEmit
-npm run build      # vite build，然后在仓库根目录产出 package.zip
-npm run icon       # 重新生成 assets/icon.png 与 assets/preview.png
-npm run preview    # 仅按 assets/preview.html 重拍 assets/preview.png
+pnpm install
+pnpm run dev        # 监听构建
+pnpm run typecheck  # tsc --noEmit
+pnpm run build      # vite build，然后在仓库根目录产出 package.zip
+pnpm run icon       # 重新生成 assets/icon.png 与 assets/preview.png
+pnpm run preview    # 仅按 assets/preview.html 重拍 assets/preview.png
 ```
 
 ## 许可证

@@ -10,7 +10,7 @@ Seti 主题本身是字体（seti.woff）+ 映射表（vs-seti-icon-theme.json�
     https://raw.githubusercontent.com/microsoft/vscode/<commit>/extensions/theme-seti/icons/vs-seti-icon-theme.json
 
 依赖 fontTools（`pip install fonttools`）。这个脚本只在刷新图标时手动跑，
-不参与 npm run build。
+不参与 pnpm run build。
 """
 
 import argparse

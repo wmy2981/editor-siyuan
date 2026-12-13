@@ -1,183 +1,244 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-theme-mode="light">
 <head>
 <meta charset="utf-8">
-<title>Editor — preview</title>
+<title>Editor · 预览</title>
+<!--PREVIEW_STYLES-->
 <style>
-    /* 市集预览图：1024x768，由 scripts/render-preview.mjs 用 Playwright 截图。
-       画面是插件页签本身的样子：一条顶部操作条（左侧语言标签、右侧查找 / 只读 / 保存），
-       下面是行号列与带语法配色的正文。所有数值都取自插件自己的样式与思源浅色主题：
-       页面底色 --b3-theme-surface #f6f6f6、编辑器底色 --b3-theme-background #fff、
-       描边 --b3-border-color #e0e0e0、正文 --b3-theme-on-background #222、
-       次要文字 --b3-theme-on-surface #5f6368、行号 --b3-theme-on-surface-light、
-       主色 --b3-theme-primary #3575f0（保存按钮的未保存态）、圆角 --b3-border-radius 6px。
-       代码配色取思源浅色默认代码主题 github 的 token 颜色，正文颜色仍是编辑器的 #222
-       ——插件不套 .hljs 根类，所以那份主题里的 .hljs{color} 不参与。
-
-       思源把这张图放进集市详情页的 .item__preview（width:100%、height:50%、
-       background-size:cover），容器宽高比跟着窗口走，图片会被等比裁掉一圈。容器比 4:3
-       扁就裁上下，比 4:3 方就裁左右，所以构图必须落进「裁切安全区」，否则边缘会被切掉。
-       本图按容器宽高比 0.45 到 1.1 估算，安全区约为 x∈[160,864]、y∈[154,614]。
-       编辑器卡片取 672x432 并垂直居中在图片中线 y=384（cover 的裁切上下左右都对称），
-       四边余量足够吸收最坏情况的裁切。 */
+    /* 预览画布固定 1024x768；思源本体样式与图标由 render-preview.mjs 自动注入。 */
     body {
         width: 1024px;
         height: 768px;
         margin: 0;
+        padding: 0;
         overflow: hidden;
-        background-color: #eef0f3;
-        font-family: BlinkMacSystemFont, Helvetica, "Segoe UI", arial, sans-serif;
-        -webkit-font-smoothing: antialiased;
-    }
-
-    .stage {
         position: relative;
-        width: 1024px;
-        height: 768px;
+        background-color: var(--b3-body-background, var(--b3-theme-surface));
     }
 
-    /* 编辑器页签：白底卡片，与顶部的操作条共用同一条左对齐轴 */
-    .tab {
-        position: absolute;
-        left: 176px;
-        top: 168px;
-        width: 672px;
-        height: 432px;
-        box-sizing: border-box;
+    .toolbar {
+        padding-left: 5px;
+        width: 100%;
+    }
+
+    .layout {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .layout__center {
+        flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
+        background-color: var(--b3-theme-background);
+        border-radius: var(--b3-border-radius-b);
         overflow: hidden;
-        background-color: #ffffff;
-        border: 1px solid #e0e0e0;
-        border-radius: 6px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
     }
 
-    /* ---- 顶部操作条 ---- */
-    .tab__action {
+    .layout-tab-bar {
+        display: flex;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .status {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .status__counter {
+        margin-left: auto;
+        display: flex;
+        gap: 12px;
+        padding-right: 8px;
+    }
+
+    /* ---- 插件视图样式（与 src/styles/index.scss 一致） ---- */
+    .editor-siyuan {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        background-color: var(--b3-theme-background);
+        color: var(--b3-theme-on-background);
+    }
+
+    .editor-siyuan__action {
         display: flex;
         align-items: center;
         flex-shrink: 0;
         gap: 4px;
         padding: 4px 6px 4px 10px;
-        border-bottom: 1px solid #e0e0e0;
+        border-bottom: 1px solid var(--b3-border-color);
     }
 
-    .tab__language {
-        color: #5f6368;
+    .editor-siyuan__language {
+        color: var(--b3-theme-on-surface);
         font-size: 12px;
         line-height: 20px;
         padding: 0 6px;
-        border-radius: 6px;
+        border-radius: var(--b3-border-radius);
+        user-select: none;
     }
 
-    .tab__grow {
-        flex: 1;
-    }
-
-    .tab__icon {
+    .editor-siyuan__icon {
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
         width: 24px;
         height: 24px;
-        border-radius: 6px;
-        color: #5f6368;
+        border-radius: var(--b3-border-radius);
+        color: var(--b3-theme-on-surface);
     }
 
-    .tab__icon svg {
+    .editor-siyuan__icon svg {
         display: block;
         width: 16px;
         height: 16px;
     }
 
-    /* 有未保存改动时保存按钮一直是主色 */
-    .tab__icon--dirty {
-        color: #3575f0;
+    .editor-siyuan__icon--dirty,
+    .editor-siyuan__icon--active {
+        color: var(--b3-theme-primary);
     }
 
-    /* ---- 正文 ---- */
-    .tab__body {
+    .editor-siyuan__icon--disabled {
+        opacity: .38;
+    }
+
+    .editor-siyuan__body {
         flex: 1;
         min-height: 0;
         display: flex;
-        /* 与 .cm-scroller 的 padding-top 一致 */
-        padding-top: 6px;
+        padding-top: 8px;
     }
 
-    .tab__gutter,
-    .tab__code {
+    .editor-siyuan__gutter,
+    .editor-siyuan__code {
         margin: 0;
-        font-family: "JetBrainsMono-Regular", mononoki, Consolas, "Liberation Mono", monospace;
-        font-size: 16px;
-        line-height: 1.625;
+        font-family: var(--b3-font-family-code);
+        font-size: 15px;
+        line-height: 1.65;
         white-space: pre;
     }
 
-    /* 行号列：背景不透明，正文横向滚动时不会叠到它下面 */
-    .tab__gutter {
+    .editor-siyuan__gutter {
         flex-shrink: 0;
-        padding: 0 10px 0 12px;
+        padding: 0 12px 0 16px;
         text-align: right;
-        color: rgba(95, 99, 104, 0.68);
-        background-color: #ffffff;
+        color: var(--b3-theme-on-surface-light);
+        user-select: none;
     }
 
-    .tab__code {
+    .editor-siyuan__code {
         flex: 1;
         min-width: 0;
-        padding-right: 12px;
-        /* 插件不套 .hljs 根类，正文颜色就是编辑器的 on-background */
-        color: #222222;
+        padding-right: 16px;
+        color: var(--b3-theme-on-background);
     }
 
-    /* 光标：全图唯一的竖笔画 */
-    .caret {
+    .editor-siyuan__caret {
         display: inline-block;
         width: 2px;
-        height: 22px;
+        height: 19px;
         margin-left: 1px;
         vertical-align: -3px;
-        background-color: #222222;
+        background-color: var(--b3-theme-on-background);
     }
 
-    /* ---- 代码配色（思源浅色默认代码主题 github）---- */
-    .hljs-comment {
-        color: #6a737d;
-    }
-
-    .hljs-keyword {
-        color: #d73a49;
-    }
-
-    .hljs-title,
-    .hljs-title.function_ {
-        color: #6f42c1;
-    }
-
-    .hljs-attr,
-    .hljs-literal {
-        color: #005cc5;
-    }
-
-    .hljs-string {
-        color: #032f62;
-    }
+    /* 思源浅色默认代码高亮（github） */
+    .hljs-comment { color: #6a737d; }
+    .hljs-keyword { color: #d73a49; }
+    .hljs-title, .hljs-title.function_ { color: #6f42c1; }
+    .hljs-attr, .hljs-literal, .hljs-built_in { color: #005cc5; }
+    .hljs-string { color: #032f62; }
 </style>
 </head>
-<body>
-<div class="stage">
-    <div class="tab">
-        <div class="tab__action">
-            <span class="tab__language">javascript</span>
-            <span class="tab__grow"></span>
-            <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
-            <span class="tab__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></span>
-            <span class="tab__icon tab__icon--dirty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></span>
-        </div>
-        <div class="tab__body">
-            <pre class="tab__gutter"> 1
+<body class="body--win32 fn__flex-column">
+<!-- 插件自带的两个操作条图标（取自 src/core/icons.ts） -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="iconEditorText" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9.5 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h2.5"/>
+        <path d="M14.5 4.5H17A2.5 2.5 0 0 1 19.5 7v10A2.5 2.5 0 0 1 17 19.5h-2.5"/>
+        <path d="M12 8v8"/>
+    </symbol>
+    <symbol id="iconEditorSave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
+        <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/>
+        <path d="M7 3v4a1 1 0 0 0 1 1h7"/>
+    </symbol>
+    <symbol id="iconEditorWrap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18"/>
+        <path d="M3 12h15a3 3 0 1 1 0 6h-4"/>
+        <path d="M16 16l-2 2 2 2"/>
+        <path d="M3 18h7"/>
+    </symbol>
+</svg>
+
+<div id="toolbar" class="toolbar fn__flex">
+    <div class="toolbar__item"><span class="toolbar__text">SiYuan</span><svg class="toolbar__svg"><use xlink:href="#iconDown"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconCloudSucc"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconCalendarPlus"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconRiffCard"></use></svg></div>
+    <div class="toolbar__item toolbar__item--disabled"><svg><use xlink:href="#iconBack"></use></svg></div>
+    <div class="toolbar__item toolbar__item--disabled"><svg><use xlink:href="#iconForward"></use></svg></div>
+    <div id="drag" class="fn__flex-1 fn__ellipsis">highlight.ts</div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconPlugin"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconTerminal"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconSearch"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconLight"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconMore"></use></svg></div>
+    <div class="fn__flex">
+        <div class="toolbar__item toolbar__item--win"><svg><use xlink:href="#iconMin"></use></svg></div>
+        <div class="toolbar__item toolbar__item--win"><svg><use xlink:href="#iconMax"></use></svg></div>
+        <div class="toolbar__item toolbar__item--win toolbar__item--close"><svg><use xlink:href="#iconClose"></use></svg></div>
+    </div>
+</div>
+<div class="layout">
+    <div class="dock">
+        <div class="dock__item dock__item--active"><svg><use xlink:href="#iconFiles"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconOutline"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconInbox"></use></svg></div>
+        <div class="dock__split"></div>
+        <div class="dock__item"><svg><use xlink:href="#iconBookmark"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconTag"></use></svg></div>
+        <div class="dock__split"></div>
+        <div class="dock__item"><svg><use xlink:href="#iconSparkles"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconGraph"></use></svg></div>
+    </div>
+    <div class="layout__center">
+        <ul class="layout-tab-bar fn__flex">
+            <li class="item">
+                <svg class="item__graphic"><use xlink:href="#iconFile"></use></svg>
+                <span class="item__text">开发笔记</span>
+                <span class="item__close"><svg><use xlink:href="#iconClose"></use></svg></span>
+            </li>
+            <li class="item item--focus">
+                <svg class="item__graphic"><use xlink:href="#iconEditorText"></use></svg>
+                <span class="item__text">highlight.ts</span>
+                <span class="item__close"><svg><use xlink:href="#iconClose"></use></svg></span>
+            </li>
+        </ul>
+        <div class="editor-siyuan">
+            <div class="editor-siyuan__action">
+                <span class="editor-siyuan__language">typescript</span>
+                <span class="editor-siyuan__icon" data-type="undo"><svg><use xlink:href="#iconUndo"></use></svg></span>
+                <span class="editor-siyuan__icon editor-siyuan__icon--disabled" data-type="redo"><svg><use xlink:href="#iconRedo"></use></svg></span>
+                <span class="editor-siyuan__icon editor-siyuan__icon--active" data-type="wrap"><svg><use xlink:href="#iconEditorWrap"></use></svg></span>
+                <span class="fn__flex-1"></span>
+                <span class="editor-siyuan__icon" data-type="search"><svg><use xlink:href="#iconSearch"></use></svg></span>
+                <span class="editor-siyuan__icon" data-type="readonly"><svg><use xlink:href="#iconEye"></use></svg></span>
+                <span class="editor-siyuan__icon editor-siyuan__icon--dirty" data-type="save"><svg><use xlink:href="#iconEditorSave"></use></svg></span>
+                <span class="editor-siyuan__icon" data-type="more"><svg><use xlink:href="#iconMore"></use></svg></span>
+            </div>
+            <div class="editor-siyuan__body">
+                <pre class="editor-siyuan__gutter"> 1
  2
  3
  4
@@ -191,25 +252,43 @@
 12
 13
 14
-15</pre>
-            <!-- 下面的标记是这段示例代码的真实 hljs 输出（javascript，ignoreIllegals） -->
-            <pre class="tab__code"><span class="hljs-comment">// Token colours come from SiYuan: the same highlight.js its</span>
+15
+16
+17
+18
+19
+20
+21
+22</pre>
+                <pre class="editor-siyuan__code"><span class="hljs-comment">// Token colours come from SiYuan: the same highlight.js its</span>
 <span class="hljs-comment">// code blocks load, so token classification matches exactly.</span>
+<span class="hljs-keyword">import</span> { createView } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./views/view&quot;</span>;
 
-<span class="hljs-keyword">const</span> <span class="hljs-title function_">highlight</span> = (<span class="hljs-params">text, language</span>) =&gt; {
+<span class="hljs-keyword">interface</span> HighlightOptions {
+    language: <span class="hljs-built_in">string</span>;
+    ignoreIllegals?: <span class="hljs-built_in">boolean</span>;
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-title function_">highlight</span> = (text: <span class="hljs-built_in">string</span>, options: HighlightOptions): <span class="hljs-built_in">string</span> =&gt; {
     <span class="hljs-keyword">const</span> result = hljs.<span class="hljs-title function_">highlight</span>(text, {
-        language,
-        <span class="hljs-attr">ignoreIllegals</span>: <span class="hljs-literal">true</span>,
+        <span class="hljs-attr">language</span>: options.language,
+        <span class="hljs-attr">ignoreIllegals</span>: options.ignoreIllegals ?? <span class="hljs-literal">true</span>,
     });
-    <span class="hljs-keyword">return</span> result.<span class="hljs-property">value</span>;
+    <span class="hljs-keyword">return</span> result.value;
 };
 
 <span class="hljs-keyword">const</span> tab = <span class="hljs-keyword">await</span> plugin.<span class="hljs-title function_">addTab</span>({
     <span class="hljs-attr">type</span>: <span class="hljs-string">&quot;editorText&quot;</span>,
-    <span class="hljs-attr">init</span>: <span class="hljs-function">(<span class="hljs-params">custom</span>) =&gt;</span> <span class="hljs-title function_">createView</span>(custom, t),<span class="caret"></span>
+    <span class="hljs-attr">init</span>: (custom) =&gt; <span class="hljs-title function_">createView</span>(custom, t, settings),<span class="editor-siyuan__caret"></span>
 });</pre>
+            </div>
         </div>
     </div>
 </div>
+<div id="status" class="status fn__flex">
+    <span class="status__msg">已同步</span>
+    <span class="status__counter"><span>UTF-8</span><span>LF</span><span>TypeScript</span></span>
+</div>
+<script src="icon.js"></script>
 </body>
 </html>

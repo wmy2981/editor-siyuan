@@ -394,6 +394,18 @@
   }
 }
 
+// 新版宿主上编辑器挂在底部抽屉里（issue #21987）。抽屉自带抓手与顶部圆角，
+// 全屏编辑器不需要这两样：收掉后仍然铺满一屏。选择器比宿主的
+// `.mobile-bottom-sheet-dialog .mobile-bottom-sheet` 多一个类，不靠加载顺序。
+.mobile-bottom-sheet-dialog .b3-dialog__container.editor-siyuan-dialog {
+  border: 0;
+  border-radius: 0;
+
+  > .b3-menu__title--root {
+    display: none;
+  }
+}
+
 .editor-siyuan-dialog__mount {
   display: flex;
   flex: 1;

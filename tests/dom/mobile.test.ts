@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
-import {Dialog} from "../support/siyuan";
+import {Dialog, __setOpenMobileSheetDialog} from "../support/siyuan";
 import {makeSettings} from "../support/env";
 import {makeT} from "../../src/i18n";
 import {confirmClose} from "../../src/views/unsaved";
@@ -41,6 +41,20 @@ describe("openMobileEditor", () => {
         openMobileEditor(deps, {link: "assets/a.txt"}, "a.txt");
         expect(state.existing.focus).toHaveBeenCalledTimes(1);
         expect(Dialog.instances).toHaveLength(0);
+    });
+
+    it("新版宿主上以展开的底部抽屉承载全屏编辑器", () => {
+        const factory = vi.fn((options: any) => new Dialog(options));
+        __setOpenMobileSheetDialog(factory);
+        openMobileEditor(deps, {link: "assets/a.txt"}, "a.txt");
+        expect(factory).toHaveBeenCalledTimes(1);
+        expect(factory.mock.calls[0][0]).toMatchObject({
+            width: "100%",
+            height: "100%",
+            disableClose: true,
+            hideCloseIcon: true,
+            mobileSheet: {initiallyExpanded: true},
+        });
     });
 
     it("建立铺满视口的对话框并隐藏自带关闭入口", () => {

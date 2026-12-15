@@ -2,9 +2,10 @@
  * 多按钮确认框。
  *
  * 公开 API 的 `confirm()` 只有「取消 / 确认」两个按钮，文案也固定，
- * 而关闭确认需要「保存 / 不保存 / 取消」三选。这里直接拼一个 Dialog，
+ * 而关闭确认需要「保存 / 不保存 / 取消」三选。这里用宿主的对话框能力拼一个确认框，
  * 结构与类名照抄思源的 confirmDialog（b3-dialog__content、b3-dialog__action、
  * b3-button--cancel / b3-button--text / b3-button--remove），
+ * 移动端在新版宿主上自动变成底部抽屉，按钮区由宿主的抽屉逻辑改成触控布局；
  * 所以外观与思源自己的确认框完全一致，只是按钮文案由调用方给。
  *
  * 默认「可关闭」：点击空白处会退出，退出即等同于取消。需要用户必须点一个按钮时，
@@ -13,8 +14,8 @@
  * 正文支持两种排版标记：换行即换行，`**文字**` 加粗。先转义再套标记，
  * 所以标记只可能出现在插件自己的 i18n 文案里，外部字符串不会因为这两个字符被当成标记。
  */
-import {Dialog} from "siyuan";
 import {escapeHtml} from "../core/util";
+import {openDialog} from "../core/host-dialog";
 
 export interface IDialogAction {
     label: string;
@@ -81,7 +82,7 @@ export function openConfirmDialog(options: {
         ? `<button class="b3-button b3-button--cancel" data-action="cancel">${escapeHtml(options.cancelLabel)}</button>`
         : "";
     let handled = false;
-    const dialog = new Dialog({
+    const dialog = openDialog({
         title: options.title,
         width: "520px",
         content: `<div class="b3-dialog__content">
@@ -102,7 +103,7 @@ export function openConfirmDialog(options: {
                 options.onCancel?.();
             }
         },
-    });
+    }, true);
     openedCount++;
     if (!dismissable) {
         window.addEventListener("keydown", blockEscape, true);

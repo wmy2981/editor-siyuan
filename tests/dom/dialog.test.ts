@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from "vitest";
-import {Dialog} from "../support/siyuan";
+import {Dialog, __setOpenMobileSheetDialog} from "../support/siyuan";
 import {openConfirmDialog} from "../../src/dialogs/dialog";
 
 const lastDialog = (): Dialog => Dialog.instances[Dialog.instances.length - 1];
@@ -11,6 +11,22 @@ function clickAction(element: HTMLElement, action: string): void {
 }
 
 describe("openConfirmDialog", () => {
+    it("宿主提供 openMobileSheetDialog 时启用移动端抽屉", () => {
+        const factory = vi.fn((options: any) => new Dialog(options));
+        __setOpenMobileSheetDialog(factory);
+        openConfirmDialog({title: "t", text: "x", actions: [{label: "确定", onClick: () => undefined}]});
+        expect(factory).toHaveBeenCalledTimes(1);
+        expect(factory.mock.calls[0][0]).toMatchObject({title: "t", mobileSheet: {}});
+        expect(Dialog.instances).toHaveLength(1);
+    });
+
+    it("旧宿主未导出 openMobileSheetDialog 时回退普通 Dialog", () => {
+        __setOpenMobileSheetDialog(undefined);
+        expect(() => openConfirmDialog({title: "t", text: "x", actions: []})).not.toThrow();
+        expect(Dialog.instances).toHaveLength(1);
+        expect(Dialog.instances[0].options.width).toBe("520px");
+    });
+
     it("按顺序渲染动作按钮，并按语义选样式", () => {
         openConfirmDialog({
             title: "标题",

@@ -15,8 +15,8 @@
  * - 思源的全局键盘处理会无条件销毁最上层对话框（boot/globalEvent/keydown.ts），
  *   所以 Esc 必须在捕获阶段拦下，否则有未保存改动时能绕过确认直接丢掉浮层。
  */
-import {Dialog} from "siyuan";
 import {confirmDialogOpen} from "../dialogs/dialog";
+import {openDialog} from "../core/host-dialog";
 import {confirmClose} from "./unsaved";
 import {createView, tabFor, type IEditorTab, type IViewFile} from "./view";
 import type {Settings} from "../core/config";
@@ -48,7 +48,7 @@ export function openPopupEditor(
     // 外观完全交给思源自己的对话框：标题栏、底色、边框、圆角、阴影、可拖动、可调大小都是它给的。
     // 标题栏顺带就是拖动把手，所以文件名放在标题栏里，操作条上不再重复一份。
     // × 关闭图标由 hideCloseIcon 与 disableClose 一起挡掉：关闭要走下面的确认。
-    const dialog = new Dialog({
+    const dialog = openDialog({
         title,
         width: "80%",
         height: "80%",
@@ -61,7 +61,7 @@ export function openPopupEditor(
             view?.dispose();
             view = undefined;
         },
-    });
+    }, {initiallyExpanded: true});
     const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container")!;
     // 样式挂在私有类名上（见 index.scss）。Dialog 的 containerClassName 较新，SDK 类型里还没有，
     // 直接打类名就不必抬高 minAppVersion。

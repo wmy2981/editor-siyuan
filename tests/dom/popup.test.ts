@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
-import {Dialog} from "../support/siyuan";
+import {Dialog, __setOpenMobileSheetDialog} from "../support/siyuan";
 import {makeSettings} from "../support/env";
 import {makeT} from "../../src/i18n";
 import {confirmClose} from "../../src/views/unsaved";
@@ -59,6 +59,19 @@ describe("openPopupEditor", () => {
         openPopupEditor(deps, {link: "assets/a.txt"}, "a.txt");
         expect(state.existing.focus).toHaveBeenCalledTimes(1);
         expect(Dialog.instances).toHaveLength(0);
+    });
+
+    it("新版宿主上以展开的底部抽屉打开", () => {
+        const factory = vi.fn((options: any) => new Dialog(options));
+        __setOpenMobileSheetDialog(factory);
+        openPopupEditor(deps, {link: "assets/a.txt"}, "a.txt");
+        expect(factory).toHaveBeenCalledTimes(1);
+        expect(factory.mock.calls[0][0]).toMatchObject({
+            title: "a.txt",
+            width: "80%",
+            height: "80%",
+            mobileSheet: {initiallyExpanded: true},
+        });
     });
 
     it("建立居中浮层，禁用默认关闭并隐藏自带的关闭图标", () => {

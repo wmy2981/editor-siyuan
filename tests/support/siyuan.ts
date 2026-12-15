@@ -302,6 +302,17 @@ export class Setting {
     }
 }
 
+export type TOpenMobileSheetDialog = (options: IDialogOptions & {mobileSheet?: unknown}) => Dialog;
+
+const defaultOpenMobileSheetDialog: TOpenMobileSheetDialog = (options) => new Dialog(options);
+
+/** 宿主导出的 openMobileSheetDialog；测试可以把它置成 undefined 模拟旧版本。 */
+export let openMobileSheetDialog: TOpenMobileSheetDialog | undefined = defaultOpenMobileSheetDialog;
+
+export function __setOpenMobileSheetDialog(factory: TOpenMobileSheetDialog | undefined): void {
+    openMobileSheetDialog = factory;
+}
+
 export const openTab = vi.fn(async (_options?: Record<string, unknown>) => ({}));
 
 let activeTab: Record<string, any> | undefined;
@@ -332,4 +343,5 @@ export function resetSiyuanMock(): void {
     Setting.instances.length = 0;
     activeTab = undefined;
     frontend = "desktop";
+    openMobileSheetDialog = defaultOpenMobileSheetDialog;
 }
